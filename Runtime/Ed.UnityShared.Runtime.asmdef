@@ -1,0 +1,14 @@
+﻿{
+  "name": "com.ed.unityshared.runtime",
+  "rootNamespace": "Ed.UnityShared",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

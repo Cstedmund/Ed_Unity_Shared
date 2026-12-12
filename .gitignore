@@ -1,0 +1,21 @@
+﻿# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.sln
+*.csproj
+*.user
+
+# Unity (if opened as project)
+Library/
+Temp/
+Logs/
+UserSettings/
+obj/
+Build/
+Builds/
