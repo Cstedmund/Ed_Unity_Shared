@@ -17,6 +17,21 @@ Local development (path is relative to the project's `Packages` folder):
 "com.ed.unityshared": "file:../../Ed_Unity_Shared"
 ```
 
+## Namespace
+
+Every script is in **`namespace Porkychopie`**. In consumer scripts:
+
+```csharp
+using Porkychopie;
+```
+
+This is required for the extension methods too (`EdUtil`, `LeanTweenUtil`, `DrowsyLogger`,
+`CanvasExtensions`, `MaterialExten`, `EventTriggerExt`).
+
+> Inside this package the `Porkychopie.Tooltip` class shadows `UnityEngine.Tooltip`, so the
+> inspector attribute must be written as `[UnityEngine.Tooltip("...")]` (53 occurrences were
+> updated). Keep that in mind when adding scripts to the package.
+
 ## Requirements
 
 The package has **no `dependencies` in `package.json`** (UPM cannot install Asset Store
@@ -29,6 +44,7 @@ in the consuming project:
 | TextMeshPro | text-based UI | Unity 6: bundled with `com.unity.ugui` |
 | **TEXDraw** | `Tooltip`, `LocalizeLanguage`, `DelayEnable` | Asset Store (manual import) |
 | **LeanTween** | tween helpers, UI animations | Asset Store / [github.com/DentedPixel/LeanTween](https://github.com/DentedPixel/LeanTween) |
+| **NaughtyAttributes** | `Editor/ConvertScript` only | Asset Store / GitHub |
 
 Optional registry-only deps can be auto-installed by adding them to `package.json`:
 
@@ -73,7 +89,11 @@ Requires **TextMeshPro**:
 
 Requires **TEXDraw + TextMeshPro**:
 
-- `UI/Tooltip` (also Input System), `UI/Localization/LocalizeLanguage`, `Editor/ConvertScript`
+- `UI/Tooltip` (also Input System), `UI/Localization/LocalizeLanguage`
+
+Requires **TEXDraw + TextMeshPro + NaughtyAttributes**:
+
+- `Editor/ConvertScript`
 
 ## Missing dependencies
 

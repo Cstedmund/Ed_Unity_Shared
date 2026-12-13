@@ -3,7 +3,7 @@ using System;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace Utils {
+namespace Porkychopie {
     public static class DrowsyLogger {
         public static string Color(this string myStr, string color) {
             return $"<color={color}>{myStr}</color>";

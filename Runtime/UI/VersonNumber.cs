@@ -2,23 +2,25 @@
 using TMPro;
 using UnityEngine;
 
-public class VersonNumber : MonoBehaviour
-{
-    public string prefix = "v";
-    public string subfix = "";
-
-    public TextMeshProUGUI versionText;
-
-    void Initial() {
-        versionText=GetComponentInChildren<TextMeshProUGUI>();
-        versionText.text = prefix + Application.version + subfix;
-    }
-    private void OnValidate() {
-        Initial();
-    }
-    void Start()
+namespace Porkychopie {
+    public class VersonNumber : MonoBehaviour
     {
-        Initial();
-    }
+        public string prefix = "v";
+        public string subfix = "";
 
+        public TextMeshProUGUI versionText;
+
+        void Initial() {
+            versionText=GetComponentInChildren<TextMeshProUGUI>();
+            versionText.text = prefix + Application.version + subfix;
+        }
+        private void OnValidate() {
+            Initial();
+        }
+        void Start()
+        {
+            Initial();
+        }
+
+    }
 }
