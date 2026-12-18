@@ -1,4 +1,5 @@
-// Last edited: 2026-10-27
+// Last edited: 2026-12-18
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -16,6 +17,24 @@ namespace Porkychopie {
         public Transform orbitAxis;
         [UnityEngine.Tooltip("Pitch stops here instead of flipping over the pole")]
         public float maxPitch = 89f;
+        [UnityEngine.Tooltip("Lock the camera to always face the orbit axis")]
+        public bool alwaysFaceAxis = false;
+        Transform preOrbitAxis;
+        bool faceAxisTweenPending;
+
+        public void SetAlwaysFaceAxis(bool value) {
+            if (!value) {
+                alwaysFaceAxis = false;
+                faceAxisTweenPending = false;
+                return;
+            }
+            FaceAxisThen(() => {
+                preOrbitAxis = orbitAxis;
+                alwaysFaceAxis = true;
+            });
+        }
+
+        public void SetAlwaysFaceAxis() => SetAlwaysFaceAxis(!alwaysFaceAxis);
 
         [Header("Keyboard and mouse profile")]
         public InputSettingProfile keyboardProfile = new InputSettingProfile {
@@ -101,11 +120,18 @@ namespace Porkychopie {
             orbitAxis = target;
         }
 
-        public void LookAtOrbit() {
-            transform.LeanLookAt(orbitAxis, 1f);
+        public void LookAtOrbit() => LookAtOrbit(null);
+
+        public void LookAtOrbit(Action callback) {
+            if (orbitAxis == null) {
+                callback?.Invoke();
+                return;
+            }
+            transform.LeanLookAt(orbitAxis, 1f, Vector3.up, callback);
         }
 
         public void ZoomToOrbit() {
+            if (orbitAxis == null) return;
             transform.LeanZoomToFit(orbitAxis, 1f, 0);
         }
         #endregion
@@ -116,21 +142,20 @@ namespace Porkychopie {
         void Start() {
             if (player == null) player = transform;
             if (orbitAxis == null) orbitAxis = FindSun();
+            preOrbitAxis = orbitAxis;
 
             // Seed the angles from the transform so an already-rotated target is not snapped
             // back to identity on the first drag. Z is dropped on purpose: it stays locked.
             SyncAnglesFromTransform();
 
-            // 如果沒有指定 TouchGestureInput，嘗試自動尋找
             if (touchInput == null) {
-                touchInput = FindObjectOfType<TouchGestureInput>();
+                touchInput = FindAnyObjectByType<TouchGestureInput>();
                 if (touchInput == null) {
                     GameObject go = new GameObject("TouchGestureInput");
                     touchInput = go.AddComponent<TouchGestureInput>();
                 }
             }
 
-            // 訂閱觸控事件
             if (touchInput != null) {
                 touchInput.OnMoveStick += OnTouchMove;
                 touchInput.OnLookDelta += OnTouchLook;
@@ -162,20 +187,29 @@ namespace Porkychopie {
 
             ApplyMove();
             ApplyPan();
-            ApplyLook();
+
+            bool lockToAxis = alwaysFaceAxis && orbitAxis != null;
+            if (faceAxisTweenPending) {
+                // Don't fight the LookAt tween.
+                pendingLook = Vector2.zero;
+                orbitGliding = false;
+            } else if (lockToAxis) {
+                // Keep orbit-drag position movement, but let LookAt own rotation.
+                if (mouseOrbit || touchOrbit) ApplyLook();
+                else {
+                    pendingLook = Vector2.zero;
+                    orbitGliding = false;
+                }
+            } else {
+                ApplyLook();
+            }
 
             // TouchGestureInput raises its events from its own Update, which may run before or
             // after this one. Clear only after applying, so a finger's delta survives until the
             // next frame regardless of the relative Update order of the two components.
-            mouseLook = Vector2.zero;
-            touchLook = Vector2.zero;
-            mousePan = Vector2.zero;
-            touchPan = Vector2.zero;
-            scrollNotches = 0f;
-            touchZoom = 0f;
-            mouseOrbit = false;
-            touchOrbit = false;
-            touchMove = Vector2.zero;
+            ClearFrameInput();
+
+            if (lockToAxis) ApplyAlwaysFaceAxis();
         }
 
         void Initial() {
@@ -200,7 +234,6 @@ namespace Porkychopie {
         }
 
         void OnTouchPinch(float scale) {
-            // 乘以距離來調整縮放感
             touchZoom += scale * pinchZoom * DistanceToAxis();
         }
 
@@ -335,6 +368,34 @@ namespace Porkychopie {
             player.position += player.rotation * new Vector3(-pixels.x, -pixels.y, 0f) * scale;
         }
 
+        void ClearFrameInput() {
+            mouseLook = Vector2.zero;
+            touchLook = Vector2.zero;
+            mousePan = Vector2.zero;
+            touchPan = Vector2.zero;
+            scrollNotches = 0f;
+            touchZoom = 0f;
+            mouseOrbit = false;
+            touchOrbit = false;
+            touchMove = Vector2.zero;
+        }
+
+        void ApplyAlwaysFaceAxis() {
+            if (!alwaysFaceAxis || orbitAxis == null) return;
+
+            // Axis changed: tween to the new target once, then resume the per-frame lock.
+            if (preOrbitAxis != orbitAxis && !faceAxisTweenPending) {
+                faceAxisTweenPending = true;
+                LookAtOrbit(() => {
+                    preOrbitAxis = orbitAxis;
+                    faceAxisTweenPending = false;
+                });
+            }
+
+            if (!faceAxisTweenPending)
+                player.LookAt(orbitAxis);
+        }
+
         // Rebuilt from pitch + yaw every frame rather than accumulated with Rotate(), so Z is
         // structurally pinned to 0 and cannot accumulate roll, matching the editor camera.
         void ApplyLook() {
@@ -464,6 +525,21 @@ namespace Porkychopie {
         // re-aiming here made the first click snap back after a zoom tween.
         void FocusOrbitAxis() {
             if (orbitAxis == null) orbitAxis = FindSun();
+        }
+
+        void FaceAxisThen(Action onComplete) {
+            if (orbitAxis == null) {
+                onComplete?.Invoke();
+                return;
+            }
+
+            // Disable the lock while tweening, otherwise Update fights the tween every frame.
+            alwaysFaceAxis = false;
+            faceAxisTweenPending = true;
+            LookAtOrbit(() => {
+                faceAxisTweenPending = false;
+                onComplete?.Invoke();
+            });
         }
 
         // Keeps the cached angles in sync when something else (a Lean tween) moves the camera.
